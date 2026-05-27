@@ -1,0 +1,13 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.env
+secrets/
+data/*.db
+data/*.lock
+logs/
+content/generated/
+content/ready/
+content/uploaded/
+content/failed/
+*.log

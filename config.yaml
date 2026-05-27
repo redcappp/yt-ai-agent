@@ -1,0 +1,111 @@
+channel:
+  niche: "AI automation, productivity systems, no-code workflows, creator tools"
+  seed_keywords:
+    - "ai tools"
+    - "chatgpt tips"
+    - "ai automation"
+    - "no code automation"
+    - "productivity systems"
+    - "youtube automation"
+    - "creator tools"
+
+automation:
+  default_privacy_status: "public"
+  upload_strategy: "window"
+  preferred_upload_hours:
+    - 9
+    - 13
+    - 18
+    - 21
+  upload_window:
+    start_hour: 0
+    end_hour: 24
+  loop_seconds: 900
+  uploads_per_day: 3
+  shorts_per_day: 2
+  videos_per_day: 1
+  ready_buffer:
+    shorts: 3
+    videos: 1
+
+generation:
+  enabled: true
+  make_shorts: true
+  make_videos: true
+  max_generations_per_cycle: 2
+  max_generations_per_day: 12
+  voice:
+    enabled: true
+    rate: 1
+    volume: 100
+  shorts:
+    width: 1080
+    height: 1920
+    target_seconds: 38
+    slides: 5
+  videos:
+    width: 1920
+    height: 1080
+    target_seconds: 180
+    slides: 8
+  style:
+    background: "#111827"
+    accent: "#22c55e"
+    text: "#f9fafb"
+    muted: "#cbd5e1"
+
+creative_ai:
+  enabled: true
+  provider_order:
+    - "ollama"
+    - "gemini"
+    - "openrouter"
+    - "openai_compatible"
+    - "pollinations"
+  ollama_url: "http://localhost:11434"
+  ollama_model: "qwen2.5:0.5b"
+  gemini_model: "gemini-2.0-flash"
+  openrouter_model: "meta-llama/llama-3.3-8b-instruct:free"
+  openai_compatible_url: ""
+  openai_compatible_model: ""
+  pollinations_url: "https://gen.pollinations.ai"
+  pollinations_model: "openai"
+  image_generation_enabled: false
+  video_generation_enabled: false
+  max_generated_images_per_video: 2
+
+monetization:
+  goal: "affiliate, digital products, sponsorship-ready videos, high-retention tutorials"
+  buyer_intent_terms:
+    - "best"
+    - "review"
+    - "comparison"
+    - "workflow"
+    - "template"
+    - "tools"
+    - "automation"
+    - "for beginners"
+    - "pricing"
+  description_cta: "Subscribe for practical AI automation workflows and tool breakdowns."
+  affiliate_disclosure: "Some links may be affiliate links. If you buy through them, the channel may earn a commission at no extra cost to you."
+  offer_slots:
+    - "Recommended AI tools: add links here"
+    - "Workflow templates: add product link here"
+    - "Business inquiries: add email here"
+
+trend_analysis:
+  max_results_per_keyword: 10
+  max_keywords_per_cycle: 2
+  cache_hours: 6
+  region_code: "US"
+  relevance_language: "en"
+
+content:
+  shorts_dir: "content/ready/shorts"
+  videos_dir: "content/ready/videos"
+  generated_dir: "content/generated"
+  uploaded_dir: "content/uploaded"
+  failed_dir: "content/failed"
+
+reports:
+  output_dir: "reports"
