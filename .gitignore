@@ -5,7 +5,10 @@ __pycache__/
 secrets/
 data/*.db
 data/*.lock
+data/status.json
+data/status_history.jsonl
 logs/
+reports/
 content/generated/
 content/ready/
 content/uploaded/

@@ -57,9 +57,9 @@ generation:
 creative_ai:
   enabled: true
   provider_order:
-    - "ollama"
     - "gemini"
     - "openrouter"
+    - "ollama"
     - "openai_compatible"
     - "pollinations"
   ollama_url: "http://localhost:11434"
@@ -71,8 +71,36 @@ creative_ai:
   pollinations_url: "https://gen.pollinations.ai"
   pollinations_model: "openai"
   image_generation_enabled: false
-  video_generation_enabled: false
+  video_generation_enabled: true
+  video_provider_order:
+    - "huggingface"
+    - "pollinations"
+  huggingface_provider: "fal-ai"
+  huggingface_video_model: "Wan-AI/Wan2.2-TI2V-5B"
+  huggingface_video_frames: 49
+  huggingface_video_steps: 24
   max_generated_images_per_video: 2
+  use_ai_video_as_output: false
+
+content_strategy:
+  diversity_memory: 40
+  max_topic_similarity: 0.48
+  avoid_repeated_terms:
+    - "workflow quick tip"
+    - "best ai automation workflow"
+    - "fix your chatgpt workflow"
+    - "best faceless channel workflow"
+  lanes:
+    - "AI tools for students"
+    - "small business automation"
+    - "creator monetization experiments"
+    - "no-code app builds"
+    - "AI agents for daily life"
+    - "productivity systems and dashboards"
+    - "marketing and lead generation"
+    - "finance, invoices, and admin automation"
+    - "email and support automation"
+    - "research, learning, and note-taking"
 
 monetization:
   goal: "affiliate, digital products, sponsorship-ready videos, high-retention tutorials"

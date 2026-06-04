@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
 import random
 import re
 import shutil
@@ -19,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from .creative_llm import CreativeLLM
 from .settings import Settings, resolve_project_path
+from .state import AgentState
 
 LOGGER = logging.getLogger(__name__)
 
@@ -41,6 +43,7 @@ class VideoGenerator:
         self.videos_dir = resolve_project_path(content.get("videos_dir", "content/ready/videos"))
         self.llm = CreativeLLM(settings)
         self.ai_config = settings.config.get("creative_ai", {})
+        self.state = AgentState()
 
     def generate(self, topic: str, content_type: str) -> GeneratedAsset:
         profile_name = "shorts" if content_type == "short" else "videos"
@@ -83,12 +86,13 @@ class VideoGenerator:
             return None
         channel = self.settings.config.get("channel", {})
         trend_terms = channel.get("seed_keywords", [])
+        content_strategy = self.settings.config.get("content_strategy", {})
         return self.llm.generate_content_plan(
             seed_topic=topic,
             content_type=content_type,
             slides_count=slides_count,
             trend_terms=[str(term) for term in trend_terms],
-            recent_topics=[],
+            recent_topics=sorted(self.state.recent_topics(int(content_strategy.get("diversity_memory", 40)))),
             niche=str(channel.get("niche", "AI automation")),
         )
 
@@ -447,7 +451,7 @@ class VideoGenerator:
     def _metadata(self, topic: str, content_type: str, script_lines: list[str], creative_brief: dict[str, object]) -> dict[str, object]:
         suffix = " #Shorts" if content_type == "short" else ""
         title_base = str(creative_brief.get("title") or self._display_title(topic))
-        title = f"{title_base}{suffix if suffix.lower() not in title_base.lower() else ''}"[:95]
+        title = self._safe_title(title_base, suffix)
         tags = [part for part in topic.lower().replace("-", " ").split() if len(part) > 2]
         offer_slots = self.monetization.get("offer_slots", [])
         disclosure = self.monetization.get("affiliate_disclosure", "")
@@ -475,6 +479,7 @@ class VideoGenerator:
             "image_prompts": creative_brief.get("image_prompts", []),
             "video_prompt": creative_brief.get("video_prompt", ""),
             "ai_video_file": creative_brief.get("ai_video_file", ""),
+            "ai_video_provider": creative_brief.get("ai_video_provider", ""),
             "llm_provider": creative_brief.get("llm_provider", "local_fallback"),
         }
 
@@ -573,14 +578,69 @@ class VideoGenerator:
     def _generate_ai_video(self, creative_brief: dict[str, object], work_dir: Path) -> Path | None:
         if not self.ai_config.get("video_generation_enabled", False):
             return None
-        api_key = self.llm.pollinations_key
-        if not api_key:
-            LOGGER.info("AI video generation skipped; POLLINATIONS_API_KEY is not set")
-            return None
         prompt = str(creative_brief.get("video_prompt", "")).strip()
         if not prompt:
             return None
-        path = work_dir / "ai_generated_video.mp4"
+        providers = [str(provider) for provider in self.ai_config.get("video_provider_order", ["huggingface", "pollinations"])]
+        for provider in providers:
+            if provider == "huggingface":
+                path = self._generate_huggingface_video(prompt, creative_brief, work_dir)
+            elif provider == "pollinations":
+                path = self._generate_pollinations_video(prompt, creative_brief, work_dir)
+            else:
+                LOGGER.info("Unknown AI video provider '%s'; skipping", provider)
+                path = None
+            if path:
+                return path
+        return None
+
+    def _generate_huggingface_video(self, prompt: str, creative_brief: dict[str, object], work_dir: Path) -> Path | None:
+        api_key = os.getenv("HF_TOKEN", "")
+        if not api_key:
+            LOGGER.info("Hugging Face video generation skipped; HF_TOKEN is not set")
+            return None
+        provider = os.getenv("HF_VIDEO_PROVIDER", str(self.ai_config.get("huggingface_provider", "fal-ai")))
+        model = os.getenv("HF_VIDEO_MODEL", str(self.ai_config.get("huggingface_video_model", "Wan-AI/Wan2.2-TI2V-5B")))
+        frames = float(self.ai_config.get("huggingface_video_frames", 49))
+        steps = int(self.ai_config.get("huggingface_video_steps", 24))
+        path = work_dir / "huggingface_generated_video.mp4"
+        try:
+            from huggingface_hub import InferenceClient
+
+            client = InferenceClient(provider=provider, api_key=api_key, timeout=300)
+            video = client.text_to_video(
+                prompt,
+                model=model,
+                num_frames=frames,
+                num_inference_steps=steps,
+                negative_prompt=["blurry text", "watermark", "logo", "distorted UI", "low quality"],
+            )
+            path.write_bytes(video)
+            if path.stat().st_size < 100_000:
+                LOGGER.warning("Hugging Face video generation returned a tiny file; ignoring %s", path)
+                path.unlink(missing_ok=True)
+                return None
+            creative_brief["ai_video_file"] = str(path)
+            creative_brief["ai_video_provider"] = f"huggingface:{provider}:{model}"
+            LOGGER.info("Generated Hugging Face AI video scene %s", path)
+            return path
+        except KeyError as exc:
+            LOGGER.warning(
+                "Hugging Face video generation failed because the provider response did not include %s. "
+                "Check HF_TOKEN Inference Providers permission, provider credits, and model availability.",
+                exc,
+            )
+            return None
+        except Exception as exc:
+            LOGGER.warning("Hugging Face video generation failed: %s", exc)
+            return None
+
+    def _generate_pollinations_video(self, prompt: str, creative_brief: dict[str, object], work_dir: Path) -> Path | None:
+        api_key = self.llm.pollinations_key
+        if not api_key:
+            LOGGER.info("Pollinations video generation skipped; POLLINATIONS_API_KEY is not set")
+            return None
+        path = work_dir / "pollinations_generated_video.mp4"
         try:
             url = f"{self.llm.pollinations_url.rstrip('/')}/video/{urllib.parse.quote(prompt)}"
             request = urllib.request.Request(url, headers={"Authorization": f"Bearer {api_key}"})
@@ -591,10 +651,11 @@ class VideoGenerator:
                 path.unlink(missing_ok=True)
                 return None
             creative_brief["ai_video_file"] = str(path)
-            LOGGER.info("Generated AI video scene %s", path)
+            creative_brief["ai_video_provider"] = "pollinations"
+            LOGGER.info("Generated Pollinations AI video scene %s", path)
             return path
         except Exception as exc:
-            LOGGER.warning("AI video generation failed: %s", exc)
+            LOGGER.warning("Pollinations video generation failed: %s", exc)
             return None
 
     @staticmethod
@@ -627,6 +688,14 @@ class VideoGenerator:
     @staticmethod
     def _display_title(topic: str) -> str:
         return topic[:1].upper() + topic[1:]
+
+    @staticmethod
+    def _safe_title(title_base: str, suffix: str, limit: int = 95) -> str:
+        title_base = " ".join(title_base.split()).strip()
+        if not suffix or suffix.lower() in title_base.lower():
+            return title_base[:limit].rstrip()
+        room = max(0, limit - len(suffix))
+        return f"{title_base[:room].rstrip()}{suffix}"
 
     @staticmethod
     def _slug(value: str) -> str:

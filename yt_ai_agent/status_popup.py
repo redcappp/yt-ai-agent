@@ -137,10 +137,14 @@ class AgentStatusPopup:
         return "\n".join(rendered) or "No readable activity history yet."
 
     def _read_log_file(self) -> str:
-        log_path = LOG_DIR / "agent.log"
-        if not log_path.exists():
-            return "No agent.log file yet."
-        return "".join(self._read_lines(log_path))
+        log_paths = sorted(LOG_DIR.glob("agent*.log"), key=lambda path: path.stat().st_mtime if path.exists() else 0)
+        if not log_paths:
+            return "No agent log files yet."
+        blocks: list[str] = []
+        for log_path in log_paths:
+            blocks.append(f"\n===== {log_path.name} =====\n")
+            blocks.append("".join(self._read_lines(log_path)))
+        return "".join(blocks).lstrip()
 
     @staticmethod
     def _read_lines(path: Path) -> list[str]:

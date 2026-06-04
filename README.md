@@ -18,16 +18,21 @@ YT AI Agent is a background YouTube automation system for AI/productivity channe
 
 ## Live Channel Snapshot
 
-The latest local run reported:
+The latest local verification reported:
 
 ```txt
 Activity: Sleeping
 Next cycle: 900 seconds
-Ready Shorts: 4
+Ready Shorts: 5 locally queued, 3 reported in latest agent status
 Ready Videos: 1
-Next upload: 2026-05-27 20:00:00
-Best upload hours: 17, 7, 18
-28-day views: 3
+Next upload: 2026-06-04 07:00:00
+Best upload hours: 18, 7, 17, 19
+28-day views: 238
+28-day watch time: 12 minutes
+Recent uploads analyzed: 35
+Underperforming uploads flagged for metadata rescue: 10
+Verified generated Short: 1080x1920 H.264/AAC, 32 seconds
+Creative providers: Gemini configured but quota-limited, Hugging Face authenticated, Ollama fallback working
 ```
 
 Runtime databases, OAuth tokens, logs, and generated video queues are intentionally excluded from GitHub.

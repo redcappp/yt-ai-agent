@@ -80,21 +80,30 @@ Return this exact JSON shape:
         trend_terms: list[str],
         recent_topics: list[str],
         niche: str,
+        lanes: list[str] | None = None,
     ) -> str | None:
         system = "You are a YouTube ideation strategist. Return valid JSON only."
         user = f"""
 Invent one fresh {content_type} idea for this niche: {niche}.
 Trends: {", ".join(trend_terms[:8])}
+Creative lanes to rotate through: {", ".join((lanes or [])[:8])}
 Avoid: {" | ".join(recent_topics[:12])}
-Do not use "best X workflow quick tip".
-Make it specific and useful.
+Do not use "best X workflow quick tip", "fix your ChatGPT workflow", or another generic tools list.
+Make it specific, useful, and clearly different from the Avoid list.
+Pick a real viewer situation: student, creator, freelancer, small business, support team, finance/admin, marketing, or learning.
+Include a concrete input, AI action, and output in the idea.
 Return exactly: {{"idea":"idea under 90 chars"}}
 """
         data = self.generate_json(system, user, timeout=120)
         if not data:
             return None
         idea = str(data.get("idea", "")).strip()
-        return idea or None
+        if not idea or len(idea) > 95:
+            return None
+        generic = {"ai automation", "productivity tools", "workflow", "chatgpt tips"}
+        if idea.lower().strip(" .") in generic:
+            return None
+        return idea
 
     @staticmethod
     def _normalize_plan(data: dict[str, Any] | None, slides_count: int, seed_topic: str) -> dict[str, Any] | None:
